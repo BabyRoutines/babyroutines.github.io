@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ceadach's day</title>
+<meta name="theme-color" content="#23264f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ceadach">
+<meta name="robots" content="noindex">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gentle and calm; readable at 3am with one eye open; two taps to log anything
+   IDEA: a baby's day-book with a night-light: each day is a strip of sky and sleep is the night in it
+   PICTURE: seven-day rhythm chart: 24-hour strips with sleep blocks, feed ticks and nappy dots
+   COLOUR+TYPE: night-indigo band over a white page; sleep indigo, milk apricot, poo brown, wet blue; Nunito
+   LAYOUT: band with three live tiles that open logging sheets; then the day: totals, rhythm, log with hanging times */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#111327);--ink:light-dark(#1e2140,#eceaf7);--mute:light-dark(#5f6386,#a4a6c6);--line:light-dark(#e4e4ef,#2a2d4f);--card:light-dark(#f3f3f9,#1a1d38);--night:light-dark(#23264f,#1b1e42);--pri:light-dark(#23264f,#9ea2f5);--onpri:light-dark(#fff,#111327);--sleep:light-dark(#4b50b8,#8e93f2);--feed:light-dark(#d9782a,#f2a560);--poo:light-dark(#8a5a2b,#cf9d6b);--wet:light-dark(#2b8cce,#6dbcf0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,h4{margin:0;line-height:1.1;font-weight:800;text-wrap:balance}
+button,input{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:3px solid var(--feed);outline-offset:2px}
+.wrap{max-width:820px;margin:0 auto;position:relative}
+.band{padding:clamp(22px,4vw,44px) max(5vw,16px)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{background:var(--night);color:#f3f2fc}
+.top h1{font-size:clamp(34px,7vw,50px);letter-spacing:-.01em}
+.date{margin:4px 0 20px;color:#c6c6e8;font-weight:600}
+.deco{position:absolute;right:0;top:-6px;width:92px;height:62px}
+.tiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.tile{display:grid;grid-template-columns:46px minmax(0,1fr);column-gap:12px;align-items:center;text-align:left;padding:16px;border-radius:20px;border:1px solid rgb(255 255 255/.15);background:rgb(255 255 255/.06);color:inherit;transition:background .2s}
+.tile:hover{background:rgb(255 255 255/.12)}
+.tile .ic{grid-row:1/4;align-self:start;width:46px;height:46px;border-radius:50%;display:grid;place-items:center}
+.ic svg{width:24px;height:24px;fill:currentColor}
+.ic.sleep{background:#9ea2f5;color:#1b1e42}.ic.feed{background:#f2a560;color:#3a1f08}.ic.nappy{background:#d6a676;color:#2d1a08}
+.tile small{font-size:13px;color:#c6c6e8;font-weight:600}
+.tile b{font-size:20px;line-height:1.2;font-weight:800;margin:2px 0}
+.live .ic{animation:glow 2.4s ease-out infinite}
+@keyframes glow{0%{box-shadow:0 0 0 0 rgb(255 255 255/.45)}70%,100%{box-shadow:0 0 0 12px rgb(255 255 255/0)}}
+@media(max-width:600px){.tiles{grid-template-columns:minmax(0,1fr);gap:10px}.tile{padding:14px}}
+</style>
+<header class="top band"><div class="wrap">
+<svg class="deco" viewBox="0 0 92 62" aria-hidden="true"><circle cx="62" cy="31" r="24" fill="#f7e3a8"/><circle cx="73" cy="23" r="21" style="fill:var(--night)"/><circle cx="14" cy="14" r="2" fill="#f7e3a8"/><circle cx="30" cy="44" r="1.5" fill="#f7e3a8"/><circle cx="6" cy="38" r="1.2" fill="#f7e3a8"/></svg>
+<h1>Ceadach</h1>
+<p class="date" id="date">&nbsp;</p>
+<div class="tiles" id="tiles">
+<button class="tile"><span class="ic sleep"></span><small>Sleep</small><b>Loading…</b><small>&nbsp;</small></button>
+<button class="tile"><span class="ic feed"></span><small>Feed</small><b>Loading…</b><small>&nbsp;</small></button>
+<button class="tile"><span class="ic nappy"></span><small>Nappy</small><b>Loading…</b><small>&nbsp;</small></button>
+</div>
+</div></header>
+
+<style>
+.nav{display:flex;align-items:center;gap:8px}
+.nav h2{flex:1;font-size:clamp(26px,5vw,34px)}
+.nav button{width:44px;height:44px;flex:none;border-radius:50%;border:1px solid var(--line);background:none;font-size:22px;line-height:1;font-weight:800}
+.nav button:disabled{opacity:.3;cursor:default}
+.nav .tod{width:auto;padding:0 14px;border-radius:999px;font-size:15px}
+.note{margin:14px 0 0;padding:12px 16px;border-radius:14px;background:var(--card);color:var(--mute);font-weight:600}
+.sum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 34px}
+.sum>div{padding:14px 16px;border-radius:16px;background:var(--card)}
+.sum span{display:block;font-size:14px;font-weight:700;color:var(--mute)}
+.sum b{display:block;font-size:26px;font-weight:800;line-height:1.25;white-space:nowrap}
+.sum small{display:block;font-size:13px;color:var(--mute);line-height:1.35}
+.sum>div:nth-child(1) span{color:var(--sleep)}.sum>div:nth-child(2) span{color:var(--feed)}.sum>div:nth-child(3) span{color:var(--poo)}
+@media(max-width:480px){.sum{gap:8px}.sum>div{padding:12px}.sum b{font-size:21px}}
+.rh{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:8px 16px}
+.rh h3,.lh{font-size:22px}
+.key{display:flex;flex-wrap:wrap;gap:4px 14px;list-style:none;margin:0;padding:0;font-size:14px;color:var(--mute);font-weight:600}
+.key i,.log i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px}
+.d-sleep{background:var(--sleep)}.d-feed{background:var(--feed)}.d-poo{background:var(--poo)}.d-wet{background:var(--wet)}
+.fig{position:relative;min-height:300px;margin:12px 0 6px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.fig .bg{fill:var(--card)}.on .bg{fill:light-dark(#e6e6f6,#24284d)}
+.sl{fill:var(--sleep)}.fd{fill:var(--feed)}
+.po,.wt{stroke:var(--bg);stroke-width:1.5}.po{fill:var(--poo)}.wt{fill:var(--wet)}
+.nw{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.gl{stroke:var(--bg);stroke-width:1.5;opacity:.75}
+.ax,.lb{fill:var(--mute);font-size:12px;font-weight:600}.on .lb{fill:var(--ink);font-weight:800}
+g[data-k]{cursor:pointer}
+.hint{margin:0 0 34px;font-size:14px;color:var(--mute)}
+</style>
+<main class="band wrap">
+<div class="nav"><button id="prev" aria-label="Previous day">‹</button><h2 id="dayname">Today</h2><button id="tod" class="tod" hidden>Today</button><button id="next" aria-label="Next day" disabled>›</button></div>
+<p class="note" id="note" hidden></p>
+<div class="sum" id="sum"></div>
+<section>
+<div class="rh"><h3>Rhythm, last 7 days</h3><ul class="key"><li><i class="d-sleep"></i>Sleep</li><li><i class="d-feed"></i>Feed</li><li><i class="d-poo"></i>Poo</li><li><i class="d-wet"></i>Wet</li></ul></div>
+<div class="fig"><svg id="chart" role="img" aria-label="Sleep, feeds and nappies across each of the last seven days"></svg></div>
+<p class="hint">Tap a day to see its log.</p>
+</section>
+
+<style>
+.log{list-style:none;margin:8px 0 0;padding:0}
+.log button{display:grid;grid-template-columns:5.6em 12px minmax(0,1fr);gap:12px;align-items:baseline;width:100%;padding:13px 4px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;min-height:44px}
+.log button:hover{background:var(--card)}
+.log time{font-size:19px;font-weight:800;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.log i{margin:0;align-self:center}
+.log strong{font-weight:800;font-size:17px}
+.log small{display:block;color:var(--mute);font-size:14px;overflow-wrap:anywhere}
+.log .empty{padding:24px 0;color:var(--mute)}
+.foot{margin:28px 0 0;font-size:14px;color:var(--mute)}
+.link{border:0;background:none;padding:0 2px;min-height:44px;color:var(--sleep);font-weight:800;text-decoration:underline}
+.gate{position:fixed;inset:0;z-index:4;display:grid;place-items:center;padding:24px 16px;background:var(--night);color:#f3f2fc;overflow:auto}
+.gate[hidden]{display:none}
+.gate form{width:min(400px,100%)}
+.gate h1{font-size:clamp(34px,8vw,48px)}
+.gate p{color:#c6c6e8;margin:8px 0 22px}
+.gate label{display:block;margin-top:14px;font-weight:700;font-size:14px;color:#c6c6e8}
+.gate input{width:100%;height:50px;margin-top:4px;padding:0 14px;font-size:16px;border-radius:12px;border:1px solid rgb(255 255 255/.2);background:rgb(255 255 255/.08);color:#fff}
+.gate button{width:100%;min-height:54px;margin-top:22px;border:0;border-radius:14px;background:#f7e3a8;color:#23264f;font-weight:800;font-size:17px}
+.gate .err{color:#ffb4a9}
+</style>
+<section>
+<h3 class="lh">Log</h3>
+<ol class="log" id="log"></ol>
+<p class="foot" id="foot">Only the accounts added in Firebase can open the shared log. <button type="button" class="link" id="signout" hidden>Sign out</button></p>
+</section>
+</main>
+
+<style>
+dialog{width:min(560px,100%);max-width:100%;max-height:92dvh;margin:auto auto 0;padding:0;border:0;border-top:6px solid var(--c,var(--sleep));border-radius:24px 24px 0 0;background:var(--bg);color:var(--ink);overflow:auto;box-shadow:0 -12px 40px rgb(0 0 0/.25)}
+dialog::backdrop{background:rgb(12 14 34/.55)}
+@media(min-width:640px){dialog{margin:auto;border-radius:24px}}
+.x{position:absolute;top:12px;right:12px;width:44px;height:44px;border-radius:50%;border:0;background:var(--card);font-size:24px;line-height:1}
+.sb{padding:22px max(20px,4vw) 26px}
+.sb h3{font-size:26px;margin-right:52px}
+.sb h4{font-size:15px;margin:22px 0 0;color:var(--mute)}
+.fld{display:block;margin:14px 0 0}.fld span{display:block;font-size:14px;font-weight:700;color:var(--mute);margin-bottom:4px}
+.sb input{width:100%;height:50px;padding:0 14px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.seg{display:flex;gap:4px;padding:4px;margin-top:16px;background:var(--card);border-radius:14px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;font-weight:700}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 4px rgb(0 0 0/.18)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.chip{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:none;font-weight:600;font-size:15px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.acts button{flex:1 1 140px;min-height:54px;border-radius:14px;border:0;font-weight:800;font-size:17px}
+.pri{background:var(--pri);color:var(--onpri)}.sec{background:var(--card)}
+.ghost{background:none;border:1px solid var(--line)!important;color:var(--mute)}
+.big{margin:12px 0 0;font-size:clamp(44px,12vw,60px);font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.sub{margin:8px 0 0;color:var(--mute)}.sub b{font-variant-numeric:tabular-nums;color:var(--ink)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.step{display:grid;grid-template-columns:54px minmax(0,1fr) 54px;gap:8px}
+.step button{height:50px;border-radius:12px;border:0;background:var(--card);font-size:24px;font-weight:800}
+.err{margin:12px 0 0;color:light-dark(#b3261e,#ff8a80);font-weight:700}.err:empty{display:none}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:14px;width:max-content;max-width:calc(100% - 24px);padding:8px 10px 8px 18px;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700;box-shadow:0 8px 30px rgb(0 0 0/.3)}
+#toast[hidden]{display:none}
+#toast button{min-height:40px;padding:0 10px;border:0;background:none;color:light-dark(#f2a560,#a24d0c);font-weight:800}
+</style>
+<dialog id="sheet" aria-label="Log an entry"><button class="x" data-act="close" aria-label="Close">×</button><div class="sb" id="sb"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<div class="gate" id="gate" hidden><form id="login" autocomplete="on">
+<h1>Ceadach</h1><p>Sign in with the email and password set up for you in Firebase.</p>
+<label>Email<input type="email" id="em" autocomplete="username" required></label>
+<label>Password<input type="password" id="pw" autocomplete="current-password" required></label>
+<p class="err" id="lerr" role="alert"></p>
+<button type="submit" id="lbtn">Sign in</button>
+</form></div>
+
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js';
+import {getAuth,onAuthStateChanged,signInWithEmailAndPassword,signOut} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js';
+import {initializeFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,query,orderBy,limit,onSnapshot,setDoc,getDoc} from 'https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js';
+/* Firebase → Project settings → Your apps → firebaseConfig goes here */
+const firebaseConfig=null;
+{
+const $=s=>document.querySelector(s),$$=s=>document.querySelectorAll(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const num=v=>typeof v==='number'&&isFinite(v)?v:null;
+const pad=n=>String(n).padStart(2,'0');
+const dk=ms=>{const d=new Date(ms);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const ymd=k=>k.split('-').map(Number);
+const dayStart=k=>{const[y,m,d]=ymd(k);return new Date(y,m-1,d).getTime()};
+const addDays=(k,n)=>{const[y,m,d]=ymd(k);return dk(new Date(y,m-1,d+n).getTime())};
+const tm=ms=>new Date(ms).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const dur=ms=>{const m=Math.max(0,Math.round(ms/60000));return m<60?m+'m':Math.floor(m/60)+'h '+pad(m%60)+'m'};
+const ago=ms=>ms<60000?'just now':dur(ms)+' ago';
+const clock=ms=>{const s=Math.max(0,Math.floor(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+':'+pad(m):m)+':'+pad(s%60)};
+const dtv=ms=>{const d=new Date(ms);return dk(ms)+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+const parseDT=v=>{const m=/^(\d+)-(\d+)-(\d+)T(\d+):(\d+)/.exec(v||'');return m?new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime():NaN};
+const clean=s=>{s=String(s??'').trim().slice(0,200);return s||null};
+const toN=v=>{if(v===''||v==null)return null;const n=Number(v);return isFinite(n)?Math.max(0,Math.round(n)):null};
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let db=null,win=new Set(),todayK=dk(Date.now()),view=todayK,S=null,now={sleep:null,feed:null};
+const days={},fetched=new Set();
+const evs=k=>{const o=days[k]&&days[k].ev;if(!o||typeof o!=='object')return[];return Object.entries(o).filter(([,e])=>e&&!e.del&&num(e.t)!=null&&['sleep','feed','nappy'].includes(e.type)).map(([id,e])=>({...e,id,day:k}))};
+const allEvs=()=>Object.keys(days).flatMap(evs).sort((a,b)=>a.t-b.t);
+const lastOf=(A,f)=>{for(let i=A.length-1;i>=0;i--)if(f(A[i]))return A[i];return null};
+const sleepSpans=(A,T)=>{const s=A.filter(e=>e.type==='sleep'&&num(e.end)>e.t).map(e=>[e.t,e.end]);if(now.sleep)s.push([now.sleep.t,T]);return s};
+const dayWord=ms=>{const k=dk(ms);return k===todayK?'':k===addDays(todayK,-1)?' yesterday':' '+new Date(ms).toLocaleDateString(undefined,{weekday:'short'})};
+const dayName=k=>k===todayK?'Today':k===addDays(todayK,-1)?'Yesterday':new Date(dayStart(k)).toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'short'});
+
+/* ---- saving (Firebase) ---- */
+let fs=null,auth=null,uid=null,unsubs=[];
+if(firebaseConfig){const app=initializeApp(firebaseConfig);auth=getAuth(app);fs=initializeFirestore(app,{localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})})}
+function fetchDay(k,force){if(!fs||!uid||win.has(k)||(fetched.has(k)&&!force))return;fetched.add(k);getDoc(doc(fs,'days',k)).then(s=>{days[k]=s.exists()?s.data():{date:k,ev:{}};render()},()=>fetched.delete(k))}
+function putEv(day,id,obj){
+  if(!fs){const d=days[day]||{date:day,ev:{}};days[day]={...d,ev:{...d.ev,[id]:{...(d.ev[id]||{}),...obj}}};saveLocal();render();return Promise.resolve()}
+  const p=setDoc(doc(fs,'days',day),{date:day,ev:{[id]:obj}},{merge:true});
+  if(!win.has(day))p.then(()=>fetchDay(day,true),()=>{});
+  return p}
+function setNow(n){now={sleep:n.sleep||null,feed:n.feed||null};render();if(fs)setDoc(doc(fs,'state','now'),now).catch(fail);else saveLocal()}
+const LS='ceadach-demo',saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({days,now}))}catch(e){}};
+function recOf(o){
+  const r={type:o.type,t:o.t,note:clean(o.note),del:false,kind:null,end:null,l:null,r:null,side:null,ml:null,milk:null,what:null,colour:null,texture:null};
+  if(o.type==='sleep')r.end=num(o.end);
+  if(o.type==='feed'){r.kind=o.kind;
+    if(o.kind==='breast'){r.l=toN(o.l);r.r=toN(o.r);r.side=o.side==='L'||o.side==='R'?o.side:null;r.end=num(o.end)>o.t?o.end:null}
+    if(o.kind==='bottle'){r.ml=toN(o.ml);r.milk=o.milk||'formula'}
+    if(o.kind==='solids')r.what=clean(o.what)}
+  if(o.type==='nappy'){r.kind=o.kind;if(o.kind!=='wet'){r.colour=o.colour||null;r.texture=o.texture||null}}
+  return r}
+function saveEvent(o){const r=recOf(o),id=o.id||newId(),day=dk(r.t);
+  if(o.id&&o.day&&o.day!==day)putEv(o.day,o.id,{del:true}).catch(fail);
+  putEv(day,id,r).catch(fail);return{id,day}}
+function fail(e){const c=e&&e.code;say(c==='permission-denied'?'Couldn’t save. This account isn’t allowed to change the log.':c==='resource-exhausted'?'Couldn’t save. Firebase’s free daily limit is used up.':'Couldn’t save. Check your connection and try again.')}
+function say(m){const p=S&&dlg.open&&$('#serr');if(p)p.textContent=m;else toast(m)}
+let tt;function toast(m,undo){const el=$('#toast');el.innerHTML='<span></span>'+(undo?'<button type="button">Undo</button>':'');el.firstChild.textContent=m;
+  if(undo)el.querySelector('button').onclick=()=>{el.hidden=true;clearTimeout(tt);undo()};el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,undo?7000:3000)}
+const note=m=>{const el=$('#note');el.textContent=m;el.hidden=!m};
+
+/* ---- describing ---- */
+function feedDesc(e){
+  if(e.kind==='bottle'){const ml=num(e.ml);return'Bottle'+(ml!=null?' · '+ml+' ml':'')+(e.milk==='expressed'?' expressed':e.milk==='other'?'':' formula')}
+  if(e.kind==='solids')return'Solids'+(e.what?' · '+esc(e.what):'');
+  const p=[];if(num(e.l))p.push('L '+e.l+'m');if(num(e.r))p.push('R '+e.r+'m');return'Breast'+(p.length?' · '+p.join(' '):'')}
+function nappyDesc(e){const k=e.kind==='wet'?'Wet nappy':e.kind==='both'?'Wet + poo':'Poo';const d=[e.colour,e.texture].filter(x=>typeof x==='string'&&x).map(x=>esc(x.toLowerCase()));return k+(d.length?' · '+d.join(', '):'')}
+const ICON={sleep:'<svg viewBox="0 0 24 24"><path d="M20 15.2A8.5 8.5 0 1 1 8.8 4a7 7 0 0 0 11.2 11.2z"/></svg>',feed:'<svg viewBox="0 0 24 24"><path d="M9 2h6v2h-1v2.2c2.3.8 4 3 4 5.6V20a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-8.2c0-2.6 1.7-4.8 4-5.6V4H9z"/></svg>',nappy:'<svg viewBox="0 0 24 24"><path d="M3 6h18v3.5c0 4.2-3 7.7-7 8.4V19h-4v-1.1c-4-.7-7-4.2-7-8.4z"/></svg>'};
+
+/* ---- rendering ---- */
+function render(){const tk=dk(Date.now());if(tk!==todayK){if(view===todayK)view=tk;todayK=tk}
+  $('#date').textContent=new Date().toLocaleDateString(undefined,{weekday:'long',day:'numeric',month:'long'});
+  const A=allEvs();renderTiles(A);renderDay(A);drawChart(A)}
+function renderTiles(A){
+  const T=Date.now(),tile=(k,lab,[big,sub,live])=>`<button class="tile${live?' live':''}" data-open="${k}"><span class="ic ${k}">${ICON[k]}</span><small>${lab}</small><b>${big}</b><small>${sub}</small></button>`;
+  let s,f,n;
+  if(now.sleep)s=[`Asleep <span data-run="${now.sleep.t}">${dur(T-now.sleep.t)}</span>`,'since '+tm(now.sleep.t)+dayWord(now.sleep.t),1];
+  else{const l=lastOf(A,e=>e.type==='sleep'&&num(e.end));s=l?[`Awake <span data-run="${l.end}">${dur(T-l.end)}</span>`,'woke '+tm(l.end)+dayWord(l.end),0]:['Tap to log','no sleep logged yet',0]}
+  if(now.feed){const x=now.feed,b=x.l+x.r;f=[`Feeding <span data-run="${x.seg}" data-base="${b}">${dur(b+T-x.seg)}</span>`,(x.side==='L'?'left':'right')+' side · started '+tm(x.t),1]}
+  else{const l=lastOf(A,e=>e.type==='feed');f=l?[`Fed <span data-ago="${l.t}">${ago(T-l.t)}</span>`,feedDesc(l)+' · '+tm(l.t)+dayWord(l.t),0]:['Tap to log','no feeds logged yet',0]}
+  const lp=lastOf(A,e=>e.type==='nappy'&&e.kind!=='wet'),ln=lastOf(A,e=>e.type==='nappy');
+  n=ln?[lp?`Poo <span data-ago="${lp.t}">${ago(T-lp.t)}</span>`:'No poo logged',ln===lp?nappyDesc(ln)+' · '+tm(ln.t)+dayWord(ln.t):'last nappy '+tm(ln.t)+dayWord(ln.t)+' · '+nappyDesc(ln).toLowerCase(),0]:['Tap to log','no nappies logged yet',0];
+  $('#tiles').innerHTML=tile('sleep','Sleep',s)+tile('feed','Feed',f)+tile('nappy','Nappy',n)}
+function renderDay(A){
+  $('#dayname').textContent=dayName(view);$('#next').disabled=view>=todayK;$('#tod').hidden=view===todayK;
+  const E=evs(view).sort((a,b)=>b.t-a.t),ds=dayStart(view),de=dayStart(addDays(view,1)),T=Date.now();
+  let tot=0,lng=0;for(const[a,b]of sleepSpans(A,T)){const o=Math.min(b,de)-Math.max(a,ds);if(o>0){tot+=o;lng=Math.max(lng,b-a)}}
+  const F=E.filter(e=>e.type==='feed'),ml=F.reduce((s,e)=>s+(e.kind==='bottle'?num(e.ml)||0:0),0),bm=F.reduce((s,e)=>s+(e.kind==='breast'?(num(e.l)||0)+(num(e.r)||0):0),0),so=F.filter(e=>e.kind==='solids').length;
+  const N=E.filter(e=>e.type==='nappy'),wet=N.filter(e=>e.kind!=='poo').length,poo=N.filter(e=>e.kind!=='wet').length;
+  const fp=[ml&&ml+' ml',bm&&bm+' min breast',so&&so+' solids'].filter(Boolean);
+  $('#sum').innerHTML=`<div><span>Sleep</span><b>${tot?dur(tot):'0m'}</b><small>${lng?'longest '+dur(lng):'none logged'}</small></div><div><span>Feeds</span><b>${F.length}</b><small>${fp.join(' · ')||'none logged'}</small></div><div><span>Nappies</span><b>${N.length}</b><small>${N.length?wet+' wet · '+poo+' poo':'none logged'}</small></div>`;
+  const row=(dot,t,title,sub,attr)=>`<li><button type="button" ${attr}><time>${tm(t)}</time><i class="${dot}"></i><span><strong>${title}</strong>${sub?'<small>'+sub+'</small>':''}</span></button></li>`;
+  let h='';
+  if(view===todayK){if(now.feed)h+=row('d-feed',now.feed.t,'Feeding now · '+(now.feed.side==='L'?'left':'right'),`<span data-run="${now.feed.seg}" data-base="${now.feed.l+now.feed.r}">${dur(now.feed.l+now.feed.r+T-now.feed.seg)}</span> so far`,'data-open="feed"');
+    if(now.sleep)h+=row('d-sleep',now.sleep.t,'Asleep now',`<span data-run="${now.sleep.t}">${dur(T-now.sleep.t)}</span> so far`,'data-open="sleep"')}
+  for(const e of E){const at=`data-id="${esc(e.id)}" data-day="${esc(e.day)}"`,nt=e.note?esc(e.note):'';let t,s,d;
+    if(e.type==='sleep'){const en=num(e.end);t=en?'Slept '+dur(en-e.t):'Sleep';s=en?'until '+tm(en)+dayWord(en):'';d='d-sleep'}
+    else if(e.type==='feed'){t=feedDesc(e);s=num(e.end)?'until '+tm(e.end):'';d='d-feed'}
+    else{t=nappyDesc(e);s='';d=e.kind==='wet'?'d-wet':'d-poo'}
+    h+=row(d,e.t,t,[s,nt].filter(Boolean).join(' · '),at)}
+  $('#log').innerHTML=h||`<li class="empty">${view===todayK?'Nothing logged yet today. Tap Sleep, Feed or Nappy above to start.':'Nothing logged on this day.'}</li>`}
+const svg=$('#chart');
+function drawChart(A){
+  const W=svg.clientWidth,H=svg.clientHeight;if(!W||!H)return;
+  const nar=W<520,x0=nar?46:76,top=26,rh=(H-top)/7,cw=W-x0-2,T=Date.now(),sp=sleepSpans(A,T);
+  const fd=A.filter(e=>e.type==='feed').map(e=>[e.t,e.kind==='breast'?((num(e.l)||0)+(num(e.r)||0))*60000:0]);if(now.feed)fd.push([now.feed.t,T-now.feed.t]);
+  let anchor=view;for(let i=0;i<7;i++)if(addDays(todayK,-i)===view)anchor=todayK;
+  let o='';
+  for(let i=0;i<7;i++){const k=addDays(anchor,-i),ds=dayStart(k),de=dayStart(addDays(k,1)),y=top+i*rh+3,h=rh-6,X=t=>x0+cw*(t-ds)/(de-ds);
+    o+=`<g data-k="${k}" class="${k===view?'on':''}"><rect x="0" y="${y-3}" width="${W}" height="${rh}" fill="transparent"/><rect class="bg" x="${x0}" y="${y}" width="${cw}" height="${h}" rx="6"/>`;
+    for(const[a,b]of sp){const s=Math.max(a,ds),e=Math.min(b,de);if(e>s)o+=`<rect class="sl" x="${X(s)}" y="${y}" width="${Math.max(2,X(e)-X(s))}" height="${h}" rx="4"/>`}
+    for(const[t,d]of fd)if(t>=ds&&t<de)o+=`<rect class="fd" x="${X(t)-1.5}" y="${y+h*.42}" width="${Math.max(3,X(Math.min(t+d,de))-X(t))}" height="${h*.58}" rx="1.5"/>`;
+    for(const e of A)if(e.type==='nappy'&&e.t>=ds&&e.t<de)o+=`<circle class="${e.kind==='wet'?'wt':'po'}" cx="${X(e.t)}" cy="${y+h*.24}" r="${nar?3.2:3.8}"/>`;
+    if(T>=ds&&T<de)o+=`<line class="nw" x1="${X(T)}" x2="${X(T)}" y1="${y-2}" y2="${y+h+2}"/>`;
+    const d=new Date(ds);o+=`<text class="lb" x="0" y="${y+h/2+4.5}">${d.toLocaleDateString(undefined,{weekday:'short'})} ${d.getDate()}</text></g>`}
+  const L=nar?['','6am','noon','6pm','']:['midnight','6am','noon','6pm','midnight'];
+  [0,6,12,18,24].forEach((hr,j)=>{const x=x0+cw*hr/24;if(j&&j<4)o+=`<line class="gl" x1="${x}" x2="${x}" y1="${top}" y2="${H}"/>`;if(L[j])o+=`<text class="ax" x="${x}" y="${top-10}" text-anchor="${j===0?'start':j===4?'end':'middle'}">${L[j]}</text>`});
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=o}
+const ro=new ResizeObserver(()=>drawChart(allEvs()));ro.observe(svg);
+
+/* ---- the logging sheet ---- */
+const dlg=$('#sheet'),sb=$('#sb'),COL={sleep:'var(--sleep)',feed:'var(--feed)',nappy:'var(--poo)'};
+const fld=(l,i)=>`<label class="fld"><span>${l}</span>${i}</label>`;
+const dtI=(f,fb)=>`<input type="datetime-local" data-f="${f}" value="${num(S[f])?dtv(S[f]):fb?dtv(fb):''}">`;
+const numI=f=>`<input type="number" inputmode="numeric" min="0" max="999" data-f="${f}" value="${esc(S[f]??'')}">`;
+const segI=(f,o)=>`<div class="seg">${o.map(([v,l])=>`<button type="button" data-set="${f}" data-v="${v}" aria-pressed="${String(S[f])===v}">${l}</button>`).join('')}</div>`;
+const chipI=(f,o)=>`<div class="chips">${o.map(v=>`<button type="button" class="chip" data-set="${f}" data-v="${v}" data-tog aria-pressed="${S[f]===v}">${v}</button>`).join('')}</div>`;
+const backI=f=>`<div class="chips">${[0,5,10,15,30,60].map(m=>`<button type="button" class="chip" data-back="${m}" data-bf="${f}">${m?m<60?m+' min ago':'1 hr ago':'Now'}</button>`).join('')}</div>`;
+const noteI=()=>fld('Note',`<input type="text" data-f="note" maxlength="200" placeholder="Optional" value="${esc(S.note||'')}">`);
+const doneI=(l,c='pri')=>`<p class="err" id="serr" role="alert"></p><div class="acts"><button type="button" class="${c}" data-act="save">${l}</button>${S.edit?'<button type="button" class="ghost" data-act="del">Delete</button>':''}</div>`;
+function openSheet(type,e){
+  if(e)S={...e,edit:true};
+  else{const lf=lastOf(allEvs(),x=>x.type==='feed');S={type,t:Date.now(),end:null,kind:type==='feed'?(lf&&lf.kind)||'breast':type==='nappy'?'poo':null,ml:(lf&&lf.kind==='bottle'&&num(lf.ml))||120,milk:(lf&&lf.milk)||'formula',l:'',r:'',what:'',colour:'',texture:'',note:''}}
+  dlg.style.setProperty('--c',COL[type]);drawSheet();if(!dlg.open)dlg.showModal()}
+function closeSheet(){if(dlg.open)dlg.close();S=null}
+function drawSheet(){
+  const T=Date.now();let h='';
+  if(S.type==='sleep'){
+    if(!S.edit&&now.sleep)h=`<h3>Ceadach is asleep</h3><p class="big" data-clock="${now.sleep.t}">${clock(T-now.sleep.t)}</p><p class="sub">Fell asleep at ${tm(now.sleep.t)}${dayWord(now.sleep.t)}</p>${fld('Woke up at',dtI('end',T))}${backI('end')}<p class="err" id="serr" role="alert"></p><div class="acts"><button type="button" class="pri" data-act="wake">Woke up</button><button type="button" class="ghost" data-act="sleepCancel">Discard timer</button></div>`;
+    else h=`<h3>${S.edit?'Edit sleep':'Sleep'}</h3>${fld('Fell asleep',dtI('t'))}${S.edit?'':backI('t')+'<div class="acts"><button type="button" class="pri" data-act="sleepStart">Start sleep timer</button></div><h4>Or log a sleep that’s over</h4>'}${fld('Woke up',dtI('end'))}${noteI()}${doneI(S.edit?'Save changes':'Save sleep',S.edit?'pri':'sec')}`}
+  else if(S.type==='feed'){
+    if(!S.edit&&now.feed){const x=now.feed,run=s=>x.side===s?` data-clock="${x.seg}" data-base="${s==='L'?x.l:x.r}"`:'';
+      h=`<h3>Feeding · ${x.side==='L'?'left':'right'} side</h3><p class="big" data-clock="${x.seg}" data-base="${x.l+x.r}">${clock(x.l+x.r+T-x.seg)}</p><p class="sub">Left <b${run('L')}>${clock(x.l+(x.side==='L'?T-x.seg:0))}</b> · Right <b${run('R')}>${clock(x.r+(x.side==='R'?T-x.seg:0))}</b> · started ${tm(x.t)}</p><p class="err" id="serr" role="alert"></p><div class="acts"><button type="button" class="pri" data-act="feedStop">Finished</button><button type="button" class="sec" data-act="feedSwitch">Switch to ${x.side==='L'?'right':'left'}</button><button type="button" class="ghost" data-act="feedCancel">Discard</button></div>`}
+    else{h=`<h3>${S.edit?'Edit feed':'Feed'}</h3>`+segI('kind',[['breast','Breast'],['bottle','Bottle'],['solids','Solids']]);
+      if(S.kind==='breast'){if(!S.edit){const lb=lastOf(allEvs(),e=>e.type==='feed'&&e.kind==='breast'&&(e.side==='L'||e.side==='R'));
+          h+=(lb?`<p class="sub">Last breast feed ${tm(lb.t)}${dayWord(lb.t)} finished on the ${lb.side==='L'?'left':'right'}.</p>`:'')+'<div class="acts"><button type="button" class="pri" data-act="feedStart" data-side="L">Start left</button><button type="button" class="pri" data-act="feedStart" data-side="R">Start right</button></div><h4>Or log a feed that’s over</h4>'}
+        h+=fld('Started',dtI('t'))+(S.edit?'':backI('t'))+`<div class="pair">${fld('Left, minutes',numI('l'))}${fld('Right, minutes',numI('r'))}</div>`}
+      else if(S.kind==='bottle')h+=fld('Time',dtI('t'))+(S.edit?'':backI('t'))+fld('Amount, ml',`<div class="step"><button type="button" data-act="mlm" aria-label="10 ml less">−</button>${numI('ml')}<button type="button" data-act="mlp" aria-label="10 ml more">+</button></div>`)+`<div class="chips">${[60,90,120,150,180,210].map(v=>`<button type="button" class="chip" data-set="ml" data-v="${v}" aria-pressed="${String(S.ml)===String(v)}">${v}</button>`).join('')}</div>`+segI('milk',[['formula','Formula'],['expressed','Expressed'],['other','Other']]);
+      else h+=fld('Time',dtI('t'))+(S.edit?'':backI('t'))+fld('What did Ceadach eat?',`<input type="text" data-f="what" maxlength="200" value="${esc(S.what||'')}">`);
+      h+=noteI()+doneI(S.edit?'Save changes':'Save feed',S.kind==='breast'&&!S.edit?'sec':'pri')}}
+  else{h=`<h3>${S.edit?'Edit nappy':'Nappy'}</h3>`+segI('kind',[['wet','Wet'],['poo','Poo'],['both','Both']]);
+    if(S.kind!=='wet')h+=`<h4>Colour</h4>${chipI('colour',['Yellow','Mustard','Green','Brown','Black'])}<h4>Texture</h4>${chipI('texture',['Runny','Seedy','Soft','Firm'])}`;
+    h+=fld('Time',dtI('t'))+(S.edit?'':backI('t'))+noteI()+doneI(S.edit?'Save changes':'Save nappy')}
+  sb.innerHTML=h}
+dlg.addEventListener('input',e=>{const el=e.target,f=el.dataset.f;if(!f||!S)return;if(el.type==='datetime-local'){S[f]=parseDT(el.value);if(f==='t')S.tt=1}else S[f]=el.value});
+dlg.addEventListener('click',e=>{if(e.target===dlg)return closeSheet();const b=e.target.closest('button');if(!b||!S&&b.dataset.act!=='close')return;const d=b.dataset;
+  if(d.set){S[d.set]=d.tog!=null&&String(S[d.set])===d.v?'':d.set==='ml'?+d.v:d.v;return drawSheet()}
+  if(d.back){S[d.bf]=Date.now()-d.back*60000;if(d.bf==='t')S.tt=1;return drawSheet()}
+  if(d.act)act(d.act,b)});
+dlg.addEventListener('close',()=>{S=null});
+async function act(a,b){
+  const T=Date.now(),err=m=>{const p=$('#serr');if(p)p.textContent=m};
+  try{
+    if(a==='close')return closeSheet();
+    if(a==='mlm'||a==='mlp'){S.ml=Math.max(0,(+S.ml||0)+(a==='mlp'?10:-10));return drawSheet()}
+    if(a==='sleepStart'){const t=S.tt&&isFinite(S.t)?Math.min(S.t,T):T;closeSheet();setNow({...now,sleep:{t}});return toast('Sleep timer started')}
+    if(a==='wake'){const sl=now.sleep;if(!sl){closeSheet();return toast('The sleep timer was already stopped')}
+      const end=num(S.end)||T;if(end<=sl.t)return err('Wake time must be after '+tm(sl.t));if(end>T+60000)return err('That time is in the future');
+      const r=await saveEvent({type:'sleep',t:sl.t,end});closeSheet();setNow({...now,sleep:null});
+      return toast('Slept '+dur(end-sl.t),()=>{putEv(r.day,r.id,{del:true}).catch(fail);setNow({...now,sleep:sl})})}
+    if(a==='sleepCancel'){const sl=now.sleep;closeSheet();setNow({...now,sleep:null});return toast('Sleep timer discarded',()=>setNow({...now,sleep:sl}))}
+    if(a==='feedStart'){setNow({...now,feed:{t:T,side:b.dataset.side,seg:T,l:0,r:0}});return drawSheet()}
+    if(a==='feedSwitch'){const x=now.feed;if(!x)return closeSheet();const k=x.side==='L'?'l':'r';setNow({...now,feed:{...x,[k]:x[k]+T-x.seg,side:x.side==='L'?'R':'L',seg:T}});return drawSheet()}
+    if(a==='feedStop'){const x=now.feed;if(!x){closeSheet();return toast('The feed timer was already stopped')}
+      const k=x.side==='L'?'l':'r',y={...x,[k]:x[k]+T-x.seg};
+      const r=await saveEvent({type:'feed',kind:'breast',t:x.t,end:T,l:Math.round(y.l/60000),r:Math.round(y.r/60000),side:x.side});
+      closeSheet();setNow({...now,feed:null});return toast('Fed for '+dur(T-x.t),()=>{putEv(r.day,r.id,{del:true}).catch(fail);setNow({...now,feed:x})})}
+    if(a==='feedCancel'){const x=now.feed;closeSheet();setNow({...now,feed:null});return toast('Feed timer discarded',()=>setNow({...now,feed:x}))}
+    if(a==='save'){
+      if(!S.edit&&!S.tt)S.t=T;
+      if(!isFinite(S.t))return err('Pick a time');if(S.t>T+60000)return err('That time is in the future');
+      if(S.type==='sleep'){if(!num(S.end))return err('Add when Ceadach woke up, or start the timer instead');if(S.end<=S.t)return err('Wake time must be after the sleep started');if(S.end>T+60000)return err('Wake time is in the future')}
+      const ed=S.edit,r=await saveEvent(S);closeSheet();return toast(ed?'Saved':'Logged',ed?null:()=>putEv(r.day,r.id,{del:true}).catch(fail))}
+    if(a==='del'){const{id,day}=S,orig=recOf(S);closeSheet();putEv(day,id,{del:true}).catch(fail);return toast('Deleted',()=>putEv(day,id,orig).catch(fail))}
+  }catch(e){fail(e)}}
+
+/* ---- wiring ---- */
+$('#tiles').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)openSheet(b.dataset.open)});
+$('#log').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.open)return openSheet(b.dataset.open);const ev=evs(b.dataset.day).find(x=>x.id===b.dataset.id);if(ev)openSheet(ev.type,ev)});
+const go=k=>{view=k;for(let i=0;i<7;i++)fetchDay(addDays(k,-i));render()};
+$('#prev').onclick=()=>go(addDays(view,-1));
+$('#next').onclick=()=>{if(view<todayK)go(addDays(view,1))};
+$('#tod').onclick=()=>go(todayK);
+svg.addEventListener('click',e=>{const g=e.target.closest('g[data-k]');if(g)go(g.dataset.k)});
+setInterval(()=>{const T=Date.now();
+  for(const el of $$('[data-clock]'))el.textContent=clock(+(el.dataset.base||0)+T-el.dataset.clock);
+  for(const el of $$('[data-run]'))el.textContent=dur(+(el.dataset.base||0)+T-el.dataset.run);
+  for(const el of $$('[data-ago]'))el.textContent=ago(T-el.dataset.ago)},1000);
+setInterval(render,60000);
+const okSleep=v=>v&&num(v.t)!=null?{t:v.t}:null;
+const okFeed=v=>v&&num(v.t)!=null&&num(v.seg)!=null&&(v.side==='L'||v.side==='R')?{t:v.t,seg:v.seg,side:v.side,l:num(v.l)||0,r:num(v.r)||0}:null;
+function connect(){
+  const tmr=setTimeout(()=>note('Can’t reach Ceadach’s saved log yet. Anything you log will sync once you’re back online.'),10000);
+  unsubs.push(onSnapshot(query(collection(fs,'days'),orderBy('date','desc'),limit(45)),s=>{
+    const w=new Set();for(const d of s.docs){days[d.id]=d.data();w.add(d.id)}win=w;
+    if(!s.metadata.fromCache){clearTimeout(tmr);note('')}render()},
+    e=>{clearTimeout(tmr);note(e&&e.code==='permission-denied'?'This account can’t open the log. Check it’s one of the emails in the Firestore rules.':'The saved log couldn’t load just now. Try reopening the page.')}));
+  unsubs.push(onSnapshot(doc(fs,'state','now'),s=>{const x=s.exists()?s.data()||{}:{};now={sleep:okSleep(x.sleep),feed:okFeed(x.feed)};render()},()=>{}))}
+if(!fs){try{const x=JSON.parse(localStorage.getItem(LS)||'null');if(x&&x.days){Object.assign(days,x.days);now={sleep:okSleep(x.now&&x.now.sleep),feed:okFeed(x.now&&x.now.feed)}}}catch(e){}
+  note('Demo: entries are saved on this phone only for now. Once Firebase is switched on, you’ll both share one log.')}
+render();
+if(fs){
+  onAuthStateChanged(auth,u=>{
+    for(const f of unsubs)f();unsubs=[];
+    uid=u?u.uid:null;$('#gate').hidden=!!u;$('#signout').hidden=!u;
+    if(u)connect();else{for(const k in days)delete days[k];win=new Set();fetched.clear();now={sleep:null,feed:null};closeSheet();render()}});
+  $('#login').addEventListener('submit',async e=>{e.preventDefault();const b=$('#lbtn');b.disabled=true;$('#lerr').textContent='';
+    try{await signInWithEmailAndPassword(auth,$('#em').value.trim(),$('#pw').value);$('#pw').value=''}
+    catch(er){const c=er&&er.code||'';$('#lerr').textContent=/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)?'That email and password don’t match.':c.includes('too-many-requests')?'Too many tries. Wait a few minutes and try again.':c.includes('network')?'No connection. Check your signal and try again.':'Couldn’t sign in. Try again.'}
+    b.disabled=false});
+  $('#signout').onclick=()=>signOut(auth)}
+}
+</script>
+
+</body>
+</html>
